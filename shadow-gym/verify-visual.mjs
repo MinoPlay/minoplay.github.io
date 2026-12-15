@@ -35,6 +35,20 @@ const atlas = await page.evaluate(async () => {
   return { width: img.naturalWidth, height: img.naturalHeight };
 });
 if (!atlas.width || !atlas.height) throw new Error('Exercise atlas did not load');
+const exerciseGrid = await page.evaluate(async () => {
+  const img = new Image(); img.src='assets/exercise-atlas.webp'; await img.decode();
+  const cols=10,rows=8,cw=img.naturalWidth/cols,ch=img.naturalHeight/rows;
+  const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=800;
+  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#100b1b';ctx.fillRect(0,0,1000,800);
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+    const x=col*100,y=row*100;ctx.drawImage(img,col*cw,row*ch,cw,ch,x,y,100,100);
+    ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText(col+','+row,x+3,y+15);
+    ctx.strokeStyle='#ff3030';ctx.lineWidth=1;ctx.strokeRect(x,y,99,99);
+  }
+  return canvas.toDataURL('image/png').split(',')[1];
+});
+fs.writeFileSync(out+'/exercise-atlas-crops.png',Buffer.from(exerciseGrid,'base64'));
+
 const navReport = await page.locator('.navsprite').evaluateAll(nodes => nodes.map(n => {
   const c=getComputedStyle(n); return { cls:n.className, image:c.backgroundImage, size:c.backgroundSize, position:c.backgroundPosition };
 }));
