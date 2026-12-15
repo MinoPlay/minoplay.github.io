@@ -1,0 +1,33 @@
+name: Shadow Gym visual verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'shadow-gym/index.html'
+      - 'shadow-gym/assets/**'
+      - 'shadow-gym/verify-visual.mjs'
+      - '.github/workflows/visual-check.yml'
+    paths-ignore:
+      - 'shadow-gym/verification/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  visual-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test live GitHub Pages and capture mobile screenshots
+        run: node shadow-gym/verify-visual.mjs
+      - name: Publish screenshots to repository
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'Add verified Shadow Gym mobile screenshots'
+          file_pattern: 'shadow-gym/verification/*.png'
