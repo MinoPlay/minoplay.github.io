@@ -35,6 +35,20 @@ const atlas = await page.evaluate(async () => {
   return { width: img.naturalWidth, height: img.naturalHeight };
 });
 if (!atlas.width || !atlas.height) throw new Error('Exercise atlas did not load');
+const artworkGrid = await page.evaluate(async () => {
+  const img = new Image(); img.src = 'assets/artwork-atlas.webp'; await img.decode();
+  const cols = 8, rows = 12, cellW = img.naturalWidth / cols, cellH = img.naturalHeight / rows;
+  const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 1800;
+  const ctx = canvas.getContext('2d'); ctx.fillStyle = '#100b1b'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  for (let row=0; row<rows; row++) for (let col=0; col<cols; col++) {
+    const x=col*150, y=row*150;
+    ctx.drawImage(img,col*cellW,row*cellH,cellW,cellH,x,y,140,120);
+    ctx.fillStyle='#fff'; ctx.font='18px sans-serif'; ctx.fillText(col+','+row,x+4,y+140);
+  }
+  return canvas.toDataURL('image/png').split(',')[1];
+});
+fs.writeFileSync(out + '/artwork-atlas-crops.png', Buffer.from(artworkGrid,'base64'));
+
 
 await page.locator('[data-nav="library"]').click();
 await page.locator('.ex').first().waitFor();
