@@ -35,6 +35,17 @@ const atlas = await page.evaluate(async () => {
   return { width: img.naturalWidth, height: img.naturalHeight };
 });
 if (!atlas.width || !atlas.height) throw new Error('Exercise atlas did not load');
+const navReport = await page.locator('.navsprite').evaluateAll(nodes => nodes.map(n => {
+  const c=getComputedStyle(n); return { cls:n.className, image:c.backgroundImage, size:c.backgroundSize, position:c.backgroundPosition };
+}));
+const quickReport = await page.locator('.quick-sprite').evaluateAll(nodes => {
+  const c=getComputedStyle(nodes[0]); return nodes.map(n => ({cls:n.className,image:getComputedStyle(n).backgroundImage,size:getComputedStyle(n).backgroundSize,position:getComputedStyle(n).backgroundPosition}));
+});
+const navUnique = new Set(navReport.map(x=>x.position)).size;
+if(navReport.length!==5 || navReport.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 2400%') || navUnique!==5) throw new Error('Navigation atlas crop validation failed: '+JSON.stringify({navReport,navUnique}));
+if(quickReport.length!==5 || quickReport.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 2400%') || new Set(quickReport.map(x=>x.position)).size!==5) throw new Error('Quick access atlas crop validation failed: '+JSON.stringify(quickReport));
+await page.screenshot({path:out+'/home-navigation-mobile.png',fullPage:true});
+
 const artworkGrid = await page.evaluate(async () => {
   const img = new Image(); img.src = 'assets/artwork-atlas.webp'; await img.decode();
   const cols = 8, rows = 12, cellW = img.naturalWidth / cols, cellH = img.naturalHeight / rows;
@@ -86,6 +97,6 @@ await page.locator('#blist .exercise-sprite').first().waitFor();
 const builderSprites = await page.locator('#blist .exercise-sprite').count();
 await page.screenshot({ path: out + '/workout-builder-mobile.png', fullPage: true });
 
-console.log(JSON.stringify({ result: 'PASS', cards, uniqueCrops, atlas, builderSprites, screenshots: [out + '/library-mobile.png', out + '/exercise-detail-mobile.png', out + '/workout-builder-mobile.png'] }, null, 2));
+console.log(JSON.stringify({ result: 'PASS', cards, uniqueCrops, atlas, builderSprites, screenshots: [out + '/home-navigation-mobile.png', out + '/library-mobile.png', out + '/exercise-detail-mobile.png', out + '/workout-builder-mobile.png'] }, null, 2));
 await browser.close();
 await new Promise(resolve => server.close(resolve));
