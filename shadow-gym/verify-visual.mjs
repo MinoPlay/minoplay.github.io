@@ -98,6 +98,7 @@ await livePage.locator('[data-nav="library"]').click();
 await livePage.locator('.ex').first().waitFor();
 const liveCards=await livePage.locator('.ex .glyph').count();
 const liveCardReport=await livePage.locator('.ex .glyph').evaluateAll(nodes=>nodes.map(n=>({sprite:n.hasAttribute('data-sprite'),image:getComputedStyle(n).backgroundImage,size:getComputedStyle(n).backgroundSize,position:getComputedStyle(n).backgroundPosition})));
+console.log('LIVE_CARD_STYLES',JSON.stringify(liveCardReport.slice(0,8)));
 const liveMissing=liveCardReport.filter(x=>!x.sprite||!x.image.includes('exercise-atlas.webp')||x.size!=='1000% 1065%').length;
 const liveUniqueCrops=new Set(liveCardReport.map(x=>x.position)).size;
 if(liveCards<80||liveMissing||liveUniqueCrops<20)throw new Error('Live exercise library sprite validation failed: '+JSON.stringify({liveCards,liveMissing,liveUniqueCrops}));
