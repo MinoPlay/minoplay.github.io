@@ -30,6 +30,16 @@ if (!response || !response.ok()) throw new Error('Local deployed build failed to
 const latestCss = await page.locator('style').allTextContents();
 if (!latestCss.join('\\n').includes('Exercise sprite crops:')) throw new Error('Latest sprite CSS is missing from the built page');
 
+
+const cropPreview = await page.evaluate(async () => {
+  const img=new Image();img.src='assets/exercise-atlas.webp';await img.decode();
+  const picks=[[3,1],[0,5],[7,1],[8,2],[3,3],[6,1],[0,2],[5,2]];
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=640;
+  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#100b1b';ctx.fillRect(0,0,1024,640);
+  picks.forEach(([col,row],i)=>{const x=(i%4)*256,y=Math.floor(i/4)*320;ctx.drawImage(img,col*32,(row+1)*26.625,32,20,x,y,256,160);ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.fillText(col+','+row,x+4,y+22);});
+  return canvas.toDataURL('image/png').split(',')[1];
+});
+fs.writeFileSync(out+'/exercise-sprite-crop-preview.png',Buffer.from(cropPreview,'base64'));
 const atlas = await page.evaluate(async () => {
   const img = new Image(); img.src = 'assets/exercise-atlas.webp'; await img.decode();
   return { width: img.naturalWidth, height: img.naturalHeight };
