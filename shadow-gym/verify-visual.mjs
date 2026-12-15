@@ -62,7 +62,7 @@ const cardReport = await page.locator('.ex .glyph').evaluateAll(nodes => nodes.m
   const s = getComputedStyle(n);
   return { hasSprite: n.hasAttribute('data-sprite'), image: s.backgroundImage, size: s.backgroundSize, position: s.backgroundPosition };
 }));
-const missing = cardReport.filter(x => !x.hasSprite || !x.image.includes('exercise-atlas.webp') || x.size !== '1000% 1065%');
+const missing = cardReport.filter(x => !x.hasSprite || !x.image.includes('exercise-atlas.webp') || x.size !== '1000% 887.5%');
 const uniqueCrops = new Set(cardReport.map(x => x.position)).size;
 if (cards < 80 || missing.length || uniqueCrops < 20) throw new Error('Exercise card sprite test failed: ' + JSON.stringify({ cards, missing: missing.length, uniqueCrops }));
 
@@ -82,10 +82,10 @@ const builderSprites = await page.locator('#blist .exercise-sprite').count();
 const liveUrl='https://minoplay.github.io/shadow-gym/?verify='+Date.now();
 let liveHtml='',liveStatus=0;
 for(let attempt=0;attempt<36;attempt++){
-  try{const response=await fetch(liveUrl,{cache:'no-store'});liveStatus=response.status;liveHtml=await response.text();if(response.ok&&liveHtml.includes('background-size:800% 1200%')&&liveHtml.includes('background-size:1000% 1065%')&&liveHtml.includes('q-awards'))break;}catch{}
+  try{const response=await fetch(liveUrl,{cache:'no-store'});liveStatus=response.status;liveHtml=await response.text();if(response.ok&&liveHtml.includes('background-size:800% 1200%')&&liveHtml.includes('background-size:1000% 887.5%')&&liveHtml.includes('q-awards'))break;}catch{}
   await new Promise(resolve=>setTimeout(resolve,5000));
 }
-if(liveStatus!==200||!liveHtml.includes('background-size:800% 1200%')||!liveHtml.includes('background-size:1000% 1065%')||!liveHtml.includes('q-awards'))throw new Error('Live Pages did not publish the corrected navigation atlas CSS within 3 minutes');
+if(liveStatus!==200||!liveHtml.includes('background-size:800% 1200%')||!liveHtml.includes('background-size:1000% 887.5%')||!liveHtml.includes('q-awards'))throw new Error('Live Pages did not publish the corrected navigation atlas CSS within 3 minutes');
 const livePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
 const liveResponse=await livePage.goto(liveUrl,{waitUntil:'networkidle'});
 if(!liveResponse||!liveResponse.ok())throw new Error('Live GitHub Pages failed to load');
@@ -99,21 +99,21 @@ await livePage.locator('.ex').first().waitFor();
 const liveCards=await livePage.locator('.ex .glyph').count();
 const liveCardReport=await livePage.locator('.ex .glyph').evaluateAll(nodes=>nodes.map(n=>({sprite:n.hasAttribute('data-sprite'),image:getComputedStyle(n).backgroundImage,size:getComputedStyle(n).backgroundSize,position:getComputedStyle(n).backgroundPosition})));
 console.log('LIVE_CARD_STYLES',JSON.stringify(liveCardReport.slice(0,8)));
-const liveMissing=liveCardReport.filter(x=>!x.sprite||!x.image.includes('exercise-atlas.webp')||x.size!=='1000% 1065%').length;
+const liveMissing=liveCardReport.filter(x=>!x.sprite||!x.image.includes('exercise-atlas.webp')||x.size!=='1000% 887.5%').length;
 const liveUniqueCrops=new Set(liveCardReport.map(x=>x.position)).size;
 if(liveCards<80||liveMissing||liveUniqueCrops<20)throw new Error('Live exercise library sprite validation failed: '+JSON.stringify({liveCards,liveMissing,liveUniqueCrops}));
 await livePage.screenshot({path:out+'/live-library-mobile.png',fullPage:false});
 await livePage.locator('.ex').first().click();
 await livePage.locator('.modalbg.open .exercise-sprite').waitFor();
 const liveDetailSprite=await livePage.locator('.modalbg.open .exercise-sprite').evaluate(n=>({image:getComputedStyle(n).backgroundImage,size:getComputedStyle(n).backgroundSize,position:getComputedStyle(n).backgroundPosition}));
-if(!liveDetailSprite.image.includes('exercise-atlas.webp')||liveDetailSprite.size!=='1000% 1065%')throw new Error('Live exercise detail sprite failed: '+JSON.stringify(liveDetailSprite));
+if(!liveDetailSprite.image.includes('exercise-atlas.webp')||liveDetailSprite.size!=='1000% 887.5%')throw new Error('Live exercise detail sprite failed: '+JSON.stringify(liveDetailSprite));
 await livePage.screenshot({path:out+'/live-exercise-detail-mobile.png',fullPage:false});
 await livePage.locator('.modalbg.open .close').click();
 await livePage.locator('[data-nav="train"]').click();
 await livePage.getByRole('button',{name:/BUILD WORKOUT/i}).click();
 await livePage.locator('#blist .exercise-sprite').first().waitFor();
 const liveBuilderReport=await livePage.locator('#blist .exercise-sprite').evaluateAll(nodes=>nodes.map(n=>({image:getComputedStyle(n).backgroundImage,size:getComputedStyle(n).backgroundSize,position:getComputedStyle(n).backgroundPosition})));
-if(!liveBuilderReport.length||liveBuilderReport.some(x=>!x.image.includes('exercise-atlas.webp')||x.size!=='1000% 1065%'))throw new Error('Live builder sprite validation failed');
+if(!liveBuilderReport.length||liveBuilderReport.some(x=>!x.image.includes('exercise-atlas.webp')||x.size!=='1000% 887.5%'))throw new Error('Live builder sprite validation failed');
 await livePage.screenshot({path:out+'/live-workout-builder-mobile.png',fullPage:false});
 console.log(JSON.stringify({ result: 'PASS', cards, uniqueCrops, atlas, builderSprites, liveCards, liveNav, liveQuick, liveUrl, screenshots: [out + '/live-home-navigation-mobile.png', out + '/live-library-mobile.png', out + '/live-exercise-detail-mobile.png', out + '/live-workout-builder-mobile.png'] }, null, 2));
 await browser.close();
