@@ -42,8 +42,8 @@ const quickReport = await page.locator('.quick-sprite').evaluateAll(nodes => {
   const c=getComputedStyle(nodes[0]); return nodes.map(n => ({cls:n.className,image:getComputedStyle(n).backgroundImage,size:getComputedStyle(n).backgroundSize,position:getComputedStyle(n).backgroundPosition}));
 });
 const navUnique = new Set(navReport.map(x=>x.position)).size;
-if(navReport.length!==5 || navReport.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 1200%') || navUnique!==5) throw new Error('Navigation atlas crop validation failed: '+JSON.stringify({navReport,navUnique}));
-if(quickReport.length!==5 || quickReport.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 1200%') || new Set(quickReport.map(x=>x.position)).size!==5) throw new Error('Quick access atlas crop validation failed: '+JSON.stringify(quickReport));
+if(navReport.length!==5 || navReport.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='1600% 2400%') || navUnique!==5) throw new Error('Navigation atlas crop validation failed: '+JSON.stringify({navReport,navUnique}));
+if(quickReport.length!==5 || quickReport.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='1600% 2400%') || new Set(quickReport.map(x=>x.position)).size!==5) throw new Error('Quick access atlas crop validation failed: '+JSON.stringify(quickReport));
 await page.screenshot({path:out+'/home-navigation-mobile.png',fullPage:true});
 
 const artworkGrid = await page.evaluate(async () => {
@@ -115,17 +115,17 @@ await page.screenshot({ path: out + '/workout-builder-mobile.png', fullPage: tru
 const liveUrl='https://minoplay.github.io/shadow-gym/?verify='+Date.now();
 let liveHtml='',liveStatus=0;
 for(let attempt=0;attempt<36;attempt++){
-  try{const response=await fetch(liveUrl,{cache:'no-store'});liveStatus=response.status;liveHtml=await response.text();if(response.ok&&liveHtml.includes('background-size:800% 1200%')&&liveHtml.includes('q-awards'))break;}catch{}
+  try{const response=await fetch(liveUrl,{cache:'no-store'});liveStatus=response.status;liveHtml=await response.text();if(response.ok&&liveHtml.includes('background-size:1600% 2400%')&&liveHtml.includes('q-awards'))break;}catch{}
   await new Promise(resolve=>setTimeout(resolve,5000));
 }
-if(liveStatus!==200||!liveHtml.includes('background-size:800% 1200%')||!liveHtml.includes('q-awards'))throw new Error('Live Pages did not publish the corrected navigation atlas CSS within 3 minutes');
+if(liveStatus!==200||!liveHtml.includes('background-size:1600% 2400%')||!liveHtml.includes('q-awards'))throw new Error('Live Pages did not publish the corrected navigation atlas CSS within 3 minutes');
 const livePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
 const liveResponse=await livePage.goto(liveUrl,{waitUntil:'networkidle'});
 if(!liveResponse||!liveResponse.ok())throw new Error('Live GitHub Pages failed to load');
 const liveNav=await livePage.locator('.navsprite').evaluateAll(nodes=>nodes.map(n=>{const c=getComputedStyle(n);return {cls:n.className,image:c.backgroundImage,size:c.backgroundSize,position:c.backgroundPosition}}));
 const liveQuick=await livePage.locator('.quick-sprite').evaluateAll(nodes=>nodes.map(n=>{const c=getComputedStyle(n);return {cls:n.className,image:c.backgroundImage,size:c.backgroundSize,position:c.backgroundPosition}}));
-if(liveNav.length!==5||liveNav.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 1200%')||new Set(liveNav.map(x=>x.position)).size!==5)throw new Error('Live navigation sprites failed: '+JSON.stringify(liveNav));
-if(liveQuick.length!==5||liveQuick.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 1200%')||new Set(liveQuick.map(x=>x.position)).size!==5)throw new Error('Live quick access sprites failed: '+JSON.stringify(liveQuick));
+if(liveNav.length!==5||liveNav.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='1600% 2400%')||new Set(liveNav.map(x=>x.position)).size!==5)throw new Error('Live navigation sprites failed: '+JSON.stringify(liveNav));
+if(liveQuick.length!==5||liveQuick.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='1600% 2400%')||new Set(liveQuick.map(x=>x.position)).size!==5)throw new Error('Live quick access sprites failed: '+JSON.stringify(liveQuick));
 await livePage.screenshot({path:out+'/live-home-navigation-mobile.png',fullPage:true});
 await livePage.locator('[data-nav="library"]').click();
 await livePage.locator('.ex').first().waitFor();
