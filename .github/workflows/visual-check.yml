@@ -2,17 +2,12 @@ name: Shadow Gym visual verification
 on:
   push:
     branches: [main]
-    paths:
-      - 'shadow-gym/index.html'
-      - 'shadow-gym/assets/**'
-      - 'shadow-gym/verify-visual.mjs'
-      - '.github/workflows/visual-check.yml'
-      - '!shadow-gym/verification/**'
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   visual-check:
+    if: ${{ !contains(github.event.head_commit.message, 'Add verified Shadow Gym mobile screenshots') || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
