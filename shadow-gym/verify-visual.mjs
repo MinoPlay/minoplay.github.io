@@ -48,6 +48,20 @@ const artworkGrid = await page.evaluate(async () => {
   return canvas.toDataURL('image/png').split(',')[1];
 });
 fs.writeFileSync(out + '/artwork-atlas-crops.png', Buffer.from(artworkGrid,'base64'));
+const navGrid = await page.evaluate(async () => {
+  const img = new Image(); img.src = 'assets/artwork-atlas.webp'; await img.decode();
+  const canvas = document.createElement('canvas'); canvas.width=1280; canvas.height=800;
+  const ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=false; ctx.fillStyle='#100b1b';ctx.fillRect(0,0,1280,800);
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+    const x=col*320,y=row*200;
+    ctx.drawImage(img,(col+4)*32,(row+4)*20,32,20,x,y,320,200);
+    ctx.fillStyle='#fff';ctx.font='24px sans-serif';ctx.fillText('global '+(col+4)+','+(row+4),x+6,y+28);
+    ctx.strokeStyle='#ff3030';ctx.lineWidth=2;ctx.strokeRect(x,y,319,199);
+  }
+  return canvas.toDataURL('image/png').split(',')[1];
+});
+fs.writeFileSync(out + '/navigation-atlas-crops.png',Buffer.from(navGrid,'base64'));
+
 
 
 await page.locator('[data-nav="library"]').click();
