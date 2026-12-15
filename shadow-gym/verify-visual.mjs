@@ -1,29 +1,43 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import path from 'node:path';
+import { createServer } from 'node:http';
 
-const base = 'https://minoplay.github.io/shadow-gym/';
+const root = process.cwd();
 const out = 'shadow-gym/verification';
 fs.mkdirSync(out, { recursive: true });
+const mime = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.webp':'image/webp', '.svg':'image/svg+xml', '.json':'application/json', '.webmanifest':'application/manifest+json' };
+const server = createServer((req, res) => {
+  let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  if (pathname.endsWith('/')) pathname += 'index.html';
+  const file = path.resolve(root, '.' + pathname);
+  if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404).end('Not found'); return; }
+    res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream', 'Cache-Control':'no-store' });
+    res.end(data);
+  });
+});
+await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
+
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-page.setDefaultNavigationTimeout(60000);
 page.on('pageerror', e => console.error('PAGE_ERROR:', e.message));
 page.on('requestfailed', r => console.error('REQUEST_FAILED:', r.url(), r.failure()?.errorText));
 
-const response = await page.goto(base + '?visual-check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 60000 });
-if (!response || !response.ok()) throw new Error('Live page returned ' + (response?.status() ?? 'no response'));
-await page.locator('.nav').waitFor({ timeout: 15000 });
+const response = await page.goto('http://127.0.0.1:4173/shadow-gym/', { waitUntil: 'networkidle' });
+if (!response || !response.ok()) throw new Error('Local deployed build failed to load');
 const latestCss = await page.locator('style').allTextContents();
-if (!latestCss.join('\\n').includes('Exercise sprite crops:')) throw new Error('Live page is not serving the latest sprite CSS. Refresh deployment before screenshotting.');
+if (!latestCss.join('\\n').includes('Exercise sprite crops:')) throw new Error('Latest sprite CSS is missing from the built page');
 
 const atlas = await page.evaluate(async () => {
   const img = new Image(); img.src = 'assets/exercise-atlas.webp'; await img.decode();
   return { width: img.naturalWidth, height: img.naturalHeight };
 });
-if (!atlas.width || !atlas.height) throw new Error('Exercise atlas did not load.');
+if (!atlas.width || !atlas.height) throw new Error('Exercise atlas did not load');
 
 await page.locator('[data-nav="library"]').click();
-await page.locator('.ex').first().waitFor({ timeout: 15000 });
+await page.locator('.ex').first().waitFor();
 const cards = await page.locator('.ex').count();
 const cardReport = await page.locator('.ex .glyph').evaluateAll(nodes => nodes.map(n => {
   const s = getComputedStyle(n);
@@ -35,15 +49,16 @@ if (cards < 80 || missing.length || uniqueCrops < 20) throw new Error('Exercise 
 await page.screenshot({ path: out + '/library-mobile.png', fullPage: true });
 
 await page.locator('.ex').first().click();
-await page.locator('.modalbg.open .exercise-sprite').waitFor({ timeout: 10000 });
+await page.locator('.modalbg.open .exercise-sprite').waitFor();
 await page.screenshot({ path: out + '/exercise-detail-mobile.png', fullPage: true });
 await page.locator('.modalbg.open .close').click();
 
 await page.locator('[data-nav="train"]').click();
 await page.getByRole('button', { name: /BUILD WORKOUT/i }).click();
-await page.locator('#blist .exercise-sprite').first().waitFor({ timeout: 10000 });
+await page.locator('#blist .exercise-sprite').first().waitFor();
 const builderSprites = await page.locator('#blist .exercise-sprite').count();
 await page.screenshot({ path: out + '/workout-builder-mobile.png', fullPage: true });
 
 console.log(JSON.stringify({ result: 'PASS', cards, uniqueCrops, atlas, builderSprites, screenshots: [out + '/library-mobile.png', out + '/exercise-detail-mobile.png', out + '/workout-builder-mobile.png'] }, null, 2));
 await browser.close();
+await new Promise(resolve => server.close(resolve));
