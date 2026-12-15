@@ -97,6 +97,36 @@ await page.locator('#blist .exercise-sprite').first().waitFor();
 const builderSprites = await page.locator('#blist .exercise-sprite').count();
 await page.screenshot({ path: out + '/workout-builder-mobile.png', fullPage: true });
 
-console.log(JSON.stringify({ result: 'PASS', cards, uniqueCrops, atlas, builderSprites, screenshots: [out + '/home-navigation-mobile.png', out + '/library-mobile.png', out + '/exercise-detail-mobile.png', out + '/workout-builder-mobile.png'] }, null, 2));
+
+const liveUrl='https://minoplay.github.io/shadow-gym/?verify='+Date.now();
+let liveHtml='',liveStatus=0;
+for(let attempt=0;attempt<36;attempt++){
+  try{const response=await fetch(liveUrl,{cache:'no-store'});liveStatus=response.status;liveHtml=await response.text();if(response.ok&&liveHtml.includes('background-size:800% 2400%')&&liveHtml.includes('q-awards'))break;}catch{}
+  await new Promise(resolve=>setTimeout(resolve,5000));
+}
+if(liveStatus!==200||!liveHtml.includes('background-size:800% 2400%')||!liveHtml.includes('q-awards'))throw new Error('Live Pages did not publish the corrected navigation atlas CSS within 3 minutes');
+const livePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const liveResponse=await livePage.goto(liveUrl,{waitUntil:'networkidle'});
+if(!liveResponse||!liveResponse.ok())throw new Error('Live GitHub Pages failed to load');
+const liveNav=await livePage.locator('.navsprite').evaluateAll(nodes=>nodes.map(n=>{const c=getComputedStyle(n);return {cls:n.className,image:c.backgroundImage,size:c.backgroundSize,position:c.backgroundPosition}}));
+const liveQuick=await livePage.locator('.quick-sprite').evaluateAll(nodes=>nodes.map(n=>{const c=getComputedStyle(n);return {cls:n.className,image:c.backgroundImage,size:c.backgroundSize,position:c.backgroundPosition}}));
+if(liveNav.length!==5||liveNav.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 2400%')||new Set(liveNav.map(x=>x.position)).size!==5)throw new Error('Live navigation sprites failed: '+JSON.stringify(liveNav));
+if(liveQuick.length!==5||liveQuick.some(x=>!x.image.includes('artwork-atlas.webp')||x.size!=='800% 2400%')||new Set(liveQuick.map(x=>x.position)).size!==5)throw new Error('Live quick access sprites failed: '+JSON.stringify(liveQuick));
+await livePage.screenshot({path:out+'/live-home-navigation-mobile.png',fullPage:true});
+await livePage.locator('[data-nav="library"]').click();
+await livePage.locator('.ex').first().waitFor();
+const liveCards=await livePage.locator('.ex .glyph').count();
+const liveMissing=await livePage.locator('.ex .glyph').evaluateAll(nodes=>nodes.filter(n=>!n.hasAttribute('data-sprite')||!getComputedStyle(n).backgroundImage.includes('exercise-atlas.webp')||getComputedStyle(n).backgroundSize!=='1000% 800%').length);
+if(liveCards<80||liveMissing)throw new Error('Live exercise library sprite validation failed: '+JSON.stringify({liveCards,liveMissing}));
+await livePage.screenshot({path:out+'/live-library-mobile.png',fullPage:true});
+await livePage.locator('.ex').first().click();
+await livePage.locator('.modalbg.open .exercise-sprite').waitFor();
+await livePage.screenshot({path:out+'/live-exercise-detail-mobile.png',fullPage:true});
+await livePage.locator('.modalbg.open .close').click();
+await livePage.locator('[data-nav="train"]').click();
+await livePage.getByRole('button',{name:/BUILD WORKOUT/i}).click();
+await livePage.locator('#blist .exercise-sprite').first().waitFor();
+await livePage.screenshot({path:out+'/live-workout-builder-mobile.png',fullPage:true});
+console.log(JSON.stringify({ result: 'PASS', cards, uniqueCrops, atlas, builderSprites, liveCards, liveNav, liveQuick, liveUrl, screenshots: [out + '/live-home-navigation-mobile.png', out + '/live-library-mobile.png', out + '/live-exercise-detail-mobile.png', out + '/live-workout-builder-mobile.png', out + '/home-navigation-mobile.png', out + '/library-mobile.png', out + '/exercise-detail-mobile.png', out + '/workout-builder-mobile.png'] }, null, 2));
 await browser.close();
 await new Promise(resolve => server.close(resolve));
